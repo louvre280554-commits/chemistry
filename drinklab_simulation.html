@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrinkLab — จำลองความเข้มข้นของสารละลาย</title>
+<style>
+:root{--ink:#20233a;--muted:#68708a;--purple:#6654c7;--lav:#eeeaff;--green:#29966b;--line:#e5e7f0;--bg:#f7f7fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,"Noto Sans Thai",sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#5544b5,#8876e6);color:white;padding:28px 18px}
+.wrap{max-width:1100px;margin:auto;padding:0 18px}
+h1{margin:0 0 7px;font-size:clamp(25px,4vw,36px)}header p{margin:0;opacity:.92}
+main{padding:24px 0 42px}.intro{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:18px;line-height:1.65}
+.grid{display:grid;grid-template-columns:1.02fr .98fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #25234a08}
+h2{font-size:20px;margin:0 0 16px}.field{margin:15px 0}.field label{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:7px}
+input[type=text],input[type=number],select{width:100%;padding:11px 12px;border:1px solid #d8daea;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--purple)}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:5px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.unit{font-size:12px;color:var(--muted);font-weight:400}
+button{border:0;border-radius:9px;padding:10px 13px;background:var(--lav);color:#5142a7;font:inherit;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.97)}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.metric{background:#f6f5ff;border-radius:12px;padding:13px}.metric small{color:var(--muted);display:block;margin-bottom:5px}.metric strong{font-size:21px;color:#5142a7}
+.visual{display:flex;align-items:center;justify-content:center;gap:25px;min-height:245px;background:#faf9ff;border-radius:14px;padding:15px}
+.glass{width:116px;height:190px;border:4px solid #a9a6c9;border-top:0;border-radius:0 0 23px 23px;position:relative;overflow:hidden;transform:perspective(300px) rotateX(-3deg);background:#ffffff80}
+.liquid{position:absolute;bottom:0;left:0;right:0;height:50%;background:linear-gradient(180deg,#c9b9ffcc,#8066d9);transition:height .25s}
+.liquid:before{content:"";position:absolute;top:0;left:0;right:0;height:8px;background:#fff8}
+.glass:before,.glass:after{content:"";position:absolute;z-index:2;left:8px;width:18px;height:2px;background:#aaa7c7}.glass:before{bottom:35%}.glass:after{bottom:65%}
+.visual-note{max-width:210px;font-size:13px;color:var(--muted);line-height:1.55}
+.bar-wrap{margin-top:16px}.bar-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.bar{height:13px;border-radius:20px;background:#ececf4;overflow:hidden}.bar>div{height:100%;width:0;background:linear-gradient(90deg,#8c7be8,#5a49bb);transition:width .25s}
+.formula{background:#f7f8fb;border-left:4px solid var(--green);padding:12px 14px;border-radius:8px;line-height:1.7;font-size:14px;margin-top:15px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.visual{min-height:210px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🧪 DrinkLab</h1><p>ห้องทดลองจำลองความเข้มข้นของสารละลายในเครื่องดื่ม</p></div></header>
+<main class="wrap">
+<div class="intro"><b>วิธีใช้:</b> กรอกข้อมูลจากฉลากเครื่องดื่ม ได้แก่ ปริมาณน้ำตาลต่อหนึ่งหน่วยบริโภคและปริมาตรต่อหน่วยบริโภค จากนั้นปรับปริมาตรเครื่องดื่มที่ต้องการจำลอง ระบบจะคำนวณปริมาณน้ำตาลและความเข้มข้นให้โดยอัตโนมัติ <b>หมายเหตุ:</b> ใช้ข้อมูลจริงจากฉลากเพื่อให้ผลคำนวณตรงกับผลิตภัณฑ์ที่ศึกษา</div>
+<div class="grid">
+<section class="card">
+<h2>⚙️ ตั้งค่าการทดลอง</h2>
+<div class="field"><label for="drink">ชื่อเครื่องดื่ม</label><input id="drink" type="text" value="เครื่องดื่มตัวอย่าง" placeholder="เช่น ชาเขียว / น้ำอัดลม"></div>
+<div class="row">
+<div class="field"><label for="sugar">น้ำตาลบนฉลาก <span class="unit">(กรัม)</span></label><input id="sugar" type="number" min="0" step="0.1" value="10"></div>
+<div class="field"><label for="serving">ปริมาตรบนฉลาก <span class="unit">(mL)</span></label><input id="serving" type="number" min="1" step="1" value="200"></div>
+</div>
+<div class="field"><label for="volume">ปริมาตรเครื่องดื่มที่จำลอง <output id="volumeOut">200 mL</output></label><input id="volume" type="range" min="50" max="1000" step="10" value="200"><div class="hint">เลื่อนเพื่อเพิ่มหรือลดปริมาตรเครื่องดื่ม</div></div>
+<div class="field"><label for="extra">เพิ่มน้ำตาลเอง (กรัม)</label><input id="extra" type="range" min="0" max="50" step="1" value="0"><div class="hint">น้ำตาลที่เพิ่มเองจากการทดลอง ไม่ใช่ข้อมูลจากฉลาก: <b id="extraOut">0 g</b></div></div>
+<div class="buttons"><button id="reset">คืนค่าเริ่มต้น</button><button id="example">ใส่ตัวอย่างข้อมูล</button></div>
+<p class="hint">ตัวอย่างเริ่มต้นเป็นค่าจำลองเพื่อทดลองระบบเท่านั้น ไม่ใช่ข้อมูลของยี่ห้อใด</p>
+</section>
+<section class="card">
+<h2>🥤 ภาพจำลองและผลการคำนวณ</h2>
+<div class="visual">
+<div class="glass"><div class="liquid" id="liquid"></div></div>
+<div class="visual-note"><b id="drinkName">เครื่องดื่มตัวอย่าง</b><br>ระดับของเหลวเปลี่ยนตามปริมาตรที่เลือก<br><span id="volumeText">200 mL</span></div>
+</div>
+<div class="results">
+<div class="metric"><small>น้ำตาลทั้งหมด</small><strong id="totalSugar">10.0 g</strong></div>
+<div class="metric"><small>ความเข้มข้น (g/100 mL)</small><strong id="per100">5.00</strong></div>
+<div class="metric"><small>ความเข้มข้น (g/L)</small><strong id="perL">50.0</strong></div>
+<div class="metric"><small>ร้อยละมวลต่อปริมาตร (% w/v)</small><strong id="percent">5.00%</strong></div>
+</div>
+<div class="bar-wrap"><div class="bar-label"><span>ปริมาณน้ำตาลในแก้วจำลอง</span><b id="barText">10.0 g</b></div><div class="bar"><div id="sugarBar"></div></div></div>
+<div class="formula"><b>หลักการคำนวณ</b><br>
+น้ำตาลจากฉลากในปริมาตรที่เลือก = (น้ำตาลบนฉลาก ÷ ปริมาตรบนฉลาก) × ปริมาตรที่เลือก<br>
+ความเข้มข้น (g/100 mL) = (น้ำตาลทั้งหมด ÷ ปริมาตรเครื่องดื่ม) × 100<br>
+% w/v = กรัมของตัวถูกละลายในสารละลาย 100 mL
+</div>
+</section>
+</div>
+<section class="card" style="margin-top:18px">
+<h2>📋 สรุปผลการทดลอง</h2>
+<p id="summary" style="line-height:1.75;margin:0">เครื่องดื่มตัวอย่างปริมาตร 200 mL มีน้ำตาลทั้งหมด 10.0 กรัม คิดเป็นความเข้มข้น 5.00 g/100 mL</p>
+<p class="hint">ข้อควรระวัง: การคำนวณนี้สมมติว่าส่วนผสมกระจายตัวสม่ำเสมอ และปริมาตรสุดท้ายเท่ากับค่าที่กำหนด ใช้เพื่อการเรียนเรื่องความเข้มข้น ไม่ใช่การประเมินความปลอดภัยหรือคำแนะนำด้านสุขภาพ</p>
+</section>
+</main>
+<footer>DrinkLab | สื่อจำลองเพื่อการเรียนรู้วิชาเคมี</footer>
+<script>
+const $=id=>document.getElementById(id);
+function num(id){return Math.max(0,Number($(id).value)||0)}
+function update(){
+ const name=$('drink').value.trim()||'เครื่องดื่มที่เลือก';
+ const sugar=num('sugar'), serving=Math.max(1,num('serving')), volume=Math.max(1,num('volume')), extra=num('extra');
+ const total=(sugar/serving)*volume+extra;
+ const c100=total/volume*100, gl=c100*10, pct=c100;
+ $('volumeOut').textContent=volume+' mL';$('extraOut').textContent=extra+' g';
+ $('drinkName').textContent=name;$('volumeText').textContent=volume+' mL';
+ $('totalSugar').textContent=total.toFixed(1)+' g';
+ $('per100').textContent=c100.toFixed(2);$('perL').textContent=gl.toFixed(1);$('percent').textContent=pct.toFixed(2)+'%';
+ $('barText').textContent=total.toFixed(1)+' g';$('sugarBar').style.width=Math.min(100,total/Math.max(1,volume/10)*100)+'%';
+ $('liquid').style.height=Math.min(92,Math.max(10,volume/1000*92))+'%';
+ $('summary').textContent=`${name} ปริมาตร ${volume} mL มีน้ำตาลทั้งหมด ${total.toFixed(1)} กรัม คิดเป็นความเข้มข้น ${c100.toFixed(2)} g/100 mL หรือ ${gl.toFixed(1)} g/L`;
+}
+['drink','sugar','serving','volume','extra'].forEach(id=>$(id).addEventListener('input',update));
+$('reset').addEventListener('click',()=>{$('drink').value='เครื่องดื่มตัวอย่าง';$('sugar').value=10;$('serving').value=200;$('volume').value=200;$('extra').value=0;update()});
+$('example').addEventListener('click',()=>{$('drink').value='ตัวอย่างสำหรับฝึกคำนวณ';$('sugar').value=24;$('serving').value=300;$('volume').value=450;$('extra').value=0;update()});
+update();
+</script>
+</body>
+</html>
